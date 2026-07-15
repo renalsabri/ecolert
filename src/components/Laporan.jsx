@@ -1,121 +1,106 @@
-import { useState } from 'react'
-import BackButton from './ui/BackButton'
-import { generateUniqueCode } from '../data/mockData'
+import { useState } from 'react';
+import { supabase } from '../lib/supabase';
 
-export default function Laporan({ onBack, onReportSubmit }) {
-  const [location, setLocation] = useState('')
-  const [description, setDescription] = useState('')
-  const [submitted, setSubmitted] = useState(false)
-  const [uniqueCode, setUniqueCode] = useState('')
+// Tambahkan prop onBack di sini
+export default function Laporan({ onBack }) {
+  const [deskripsi, setDeskripsi] = useState('');
+  const [lokasi, setLokasi] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [kodeUnik, setKodeUnik] = useState(null);
 
-  function handleSubmit(e) {
-    e.preventDefault()
-    if (!location.trim() || !description.trim()) return
+  // Fungsi pembuat kode unik 6 karakter acak
+  const generateKode = () => Math.random().toString(36).substring(2, 8).toUpperCase();
 
-    const code = generateUniqueCode()
-    setUniqueCode(code)
-    onReportSubmit?.({ code, location, description, createdAt: new Date().toISOString() })
-    setSubmitted(true)
-  }
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    const kode = generateKode();
 
-  function handleNewReport() {
-    setLocation('')
-    setDescription('')
-    setSubmitted(false)
-    setUniqueCode('')
-  }
+    // Insert ke Supabase
+    const { error } = await supabase
+      .from('laporan')
+      .insert([
+        { kode_laporan: kode, deskripsi, lokasi }
+      ]);
 
-  if (submitted) {
-    return (
-      <div>
-        <BackButton onClick={onBack} />
-
-        <div className="card-surface text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-eco-100">
-            <svg className="h-8 w-8 text-eco-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-            </svg>
-          </div>
-          <h2 className="text-xl font-bold text-slate-900">Laporan Terkirim!</h2>
-          <p className="mt-2 text-sm text-slate-500">
-            Simpan kode unik di bawah untuk mengecek status laporan Anda.
-          </p>
-
-          <div className="my-6 rounded-2xl border-2 border-dashed border-eco-300 bg-eco-50 px-6 py-5">
-            <p className="text-xs font-medium uppercase tracking-wider text-eco-600">Kode Unik</p>
-            <p className="mt-1 font-mono text-2xl font-bold tracking-widest text-eco-800">{uniqueCode}</p>
-          </div>
-
-          <p className="text-xs text-slate-400">
-            Laporan Anda bersifat anonim. Tidak ada data pribadi yang disimpan.
-          </p>
-        </div>
-
-        <div className="mt-4 flex gap-3">
-          <button type="button" onClick={handleNewReport} className="btn-secondary flex-1">
-            Buat Laporan Baru
-          </button>
-          <button type="button" onClick={onBack} className="btn-primary flex-1">
-            Kembali ke Menu
-          </button>
-        </div>
-      </div>
-    )
-  }
+    if (error) {
+      alert('Gagal mengirim laporan: ' + error.message);
+    } else {
+      setKodeUnik(kode);
+      setDeskripsi('');
+      setLokasi('');
+    }
+    setLoading(false);
+  };
 
   return (
-    <div>
-      <BackButton onClick={onBack} />
+    <div className="p-6 max-w-lg mx-auto bg-white rounded-xl shadow-md mt-10">
+      
+      {/* Tombol Kembali (Atas) */}
+      <button 
+        onClick={onBack}
+        className="mb-5 flex items-center text-sm font-semibold text-gray-500 hover:text-blue-600 transition-colors"
+      >
+        <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+        </svg>
+        Kembali
+      </button>
 
-      <div className="mb-5">
-        <h2 className="text-xl font-bold text-slate-900">Buat Laporan</h2>
-        <p className="mt-1 text-sm text-slate-500">
-          Laporkan potensi bahaya secara anonim. Isi formulir di bawah ini.
-        </p>
-      </div>
-
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="card-surface space-y-4">
-          <div>
-            <label htmlFor="location" className="mb-1.5 block text-sm font-medium text-slate-700">
-              Lokasi Kejadian
-            </label>
-            <input
-              id="location"
-              type="text"
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              placeholder="Contoh: Jl. Energi No. 12, Kel. Green Valley"
-              className="input-field"
-              required
-            />
-          </div>
-
-          <div>
-            <label htmlFor="description" className="mb-1.5 block text-sm font-medium text-slate-700">
-              Deskripsi Bahaya
-            </label>
-            <textarea
-              id="description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Jelaskan kondisi yang Anda amati: bau, asap, kebocoran, suara aneh, dll."
-              rows={4}
-              className="input-field resize-none"
-              required
-            />
+      <h2 className="text-2xl font-bold text-blue-700 mb-4">Buat Laporan Bahaya</h2>
+      
+      {kodeUnik ? (
+        <div className="p-5 bg-green-50 border border-green-200 text-green-800 rounded-lg text-center shadow-sm">
+          <p className="font-semibold">Laporan berhasil dikirim!</p>
+          <p className="mt-3 text-sm">Kode Laporan Anda:</p>
+          <h3 className="text-4xl font-black tracking-widest mt-1 text-green-700">{kodeUnik}</h3>
+          <p className="text-sm mt-3 text-red-500 font-semibold bg-red-50 py-2 rounded">
+            Simpan kode ini untuk mengecek status laporan!
+          </p>
+          
+          {/* Tombol Aksi di Layar Sukses */}
+          <div className="mt-6 flex flex-col sm:flex-row justify-center gap-3">
+            <button 
+              onClick={onBack} 
+              className="px-4 py-2 bg-gray-600 text-white font-semibold rounded hover:bg-gray-700 transition"
+            >
+              Kembali ke Beranda
+            </button>
+            <button 
+              onClick={() => setKodeUnik(null)} 
+              className="px-4 py-2 bg-blue-600 text-white font-semibold rounded hover:bg-blue-700 transition"
+            >
+              Buat Laporan Baru
+            </button>
           </div>
         </div>
-
-        <div className="flex items-start gap-2 rounded-xl bg-blue-50 px-4 py-3 text-sm text-blue-700">
-          <span className="mt-0.5 shrink-0">🔒</span>
-          <p>Laporan sepenuhnya anonim. Tidak perlu login atau data pribadi.</p>
-        </div>
-
-        <button type="submit" className="btn-primary w-full">
-          Kirim Laporan
-        </button>
-      </form>
+      ) : (
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <textarea
+            placeholder="Deskripsikan potensi bahaya (contoh: Bau gas menyengat di pipa nomor 3)"
+            value={deskripsi}
+            onChange={(e) => setDeskripsi(e.target.value)}
+            required
+            className="p-3 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 outline-none"
+            rows="4"
+          />
+          <input
+            type="text"
+            placeholder="Lokasi kejadian"
+            value={lokasi}
+            onChange={(e) => setLokasi(e.target.value)}
+            required
+            className="p-3 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 outline-none"
+          />
+          <button 
+            type="submit" 
+            disabled={loading}
+            className="p-3 bg-blue-600 text-white font-bold rounded hover:bg-blue-700 disabled:opacity-50 transition"
+          >
+            {loading ? 'Mengirim...' : 'Kirim Laporan'}
+          </button>
+        </form>
+      )}
     </div>
-  )
+  );
 }

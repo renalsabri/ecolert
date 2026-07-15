@@ -1,121 +1,95 @@
-import { useState } from 'react'
-import BackButton from './ui/BackButton'
-import { getMockStatusForCode } from '../data/mockData'
+import { useState } from 'react';
+import { supabase } from '../lib/supabase';
 
-export default function CekStatusLaporan({ onBack, reports = [] }) {
-  const [code, setCode] = useState('')
-  const [result, setResult] = useState(null)
-  const [notFound, setNotFound] = useState(false)
+// 1. Tambahkan prop { onBack } di dalam kurung fungsi ini
+export default function CekStatusLaporan({ onBack }) {
+  const [inputKode, setInputKode] = useState('');
+  const [laporan, setLaporan] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
-  function handleSearch(e) {
-    e.preventDefault()
-    const trimmed = code.trim().toUpperCase()
-    if (!trimmed) return
+  const handleCekStatus = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setErrorMsg('');
+    setLaporan(null);
 
-    const localReport = reports.find((r) => r.code.toUpperCase() === trimmed)
-    if (localReport) {
-      setResult({
-        ...getMockStatusForCode(trimmed),
-        code: trimmed,
-        location: localReport.location,
-        isLocal: true,
-      })
-      setNotFound(false)
-      return
-    }
+    // Fetch dari Supabase berdasarkan kode unik
+    const { data, error } = await supabase
+      .from('laporan')
+      .select('*')
+      .eq('kode_laporan', inputKode.toUpperCase())
+      .single(); // Ambil 1 baris data saja
 
-    if (trimmed.startsWith('EA-') && trimmed.length >= 7) {
-      setResult({ ...getMockStatusForCode(trimmed), code: trimmed })
-      setNotFound(false)
+    if (error || !data) {
+      setErrorMsg('Laporan tidak ditemukan. Pastikan kode yang dimasukkan benar.');
     } else {
-      setResult(null)
-      setNotFound(true)
+      setLaporan(data);
     }
-  }
+    setLoading(false);
+  };
 
   return (
-    <div>
-      <BackButton onClick={onBack} />
+    <div className="p-6 max-w-lg mx-auto bg-white rounded-xl shadow-md mt-10">
+      
+      {/* 2. Posisikan tombol kembali di sini, di atas judul */}
+      <button 
+        onClick={onBack}
+        className="mb-5 flex items-center text-sm font-semibold text-gray-500 hover:text-blue-600 transition-colors"
+      >
+        <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+        </svg>
+        Kembali
+      </button>
 
-      <div className="mb-5">
-        <h2 className="text-xl font-bold text-slate-900">Cek Status Laporan</h2>
-        <p className="mt-1 text-sm text-slate-500">
-          Masukkan kode unik laporan Anda untuk melihat tanggapan petugas.
-        </p>
-      </div>
-
-      <form onSubmit={handleSearch} className="mb-5 space-y-3">
-        <div className="flex gap-2">
-          <input
-            type="text"
-            value={code}
-            onChange={(e) => {
-              setCode(e.target.value)
-              setNotFound(false)
-            }}
-            placeholder="EA-XXXX-XXXX"
-            className="input-field font-mono uppercase"
-          />
-          <button type="submit" className="btn-primary shrink-0 px-6">
-            Cari
-          </button>
-        </div>
+      <h2 className="text-2xl font-bold text-blue-700 mb-4">Cek Status Laporan</h2>
+      
+      <form onSubmit={handleCekStatus} className="flex gap-2">
+        <input
+          type="text"
+          placeholder="Masukkan Kode Laporan..."
+          value={inputKode}
+          onChange={(e) => setInputKode(e.target.value)}
+          required
+          className="flex-1 p-3 border border-gray-300 rounded uppercase font-bold tracking-widest focus:ring-2 focus:ring-blue-500"
+        />
+        <button 
+          type="submit" 
+          disabled={loading}
+          className="px-6 bg-green-600 text-white font-bold rounded hover:bg-green-700 disabled:opacity-50"
+        >
+          {loading ? 'Mencari...' : 'Cari'}
+        </button>
       </form>
 
-      {notFound && (
-        <div className="card-surface border-red-100 bg-red-50 text-center">
-          <p className="text-sm font-medium text-red-700">Kode tidak ditemukan</p>
-          <p className="mt-1 text-xs text-red-500">Pastikan kode yang Anda masukkan benar.</p>
-        </div>
-      )}
+      {errorMsg && <p className="mt-4 text-red-500 font-semibold">{errorMsg}</p>}
 
-      {result && (
-        <div className="space-y-4">
-          <div className="card-surface">
-            <div className="mb-4 flex items-center justify-between">
-              <div>
-                <p className="text-xs font-medium text-slate-400">Kode Laporan</p>
-                <p className="font-mono text-lg font-bold text-slate-900">{result.code}</p>
-              </div>
-              <span className={`rounded-full px-3 py-1 text-xs font-semibold ${result.statusColor}`}>
-                {result.status}
-              </span>
-            </div>
-
-            {result.location && (
-              <p className="mb-3 text-sm text-slate-500">
-                📍 {result.location}
-              </p>
-            )}
-
-            <div className="rounded-xl bg-slate-50 p-4">
-              <div className="mb-2 flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-eco-100 text-sm">
-                  👤
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-slate-800">{result.expert}</p>
-                  <p className="text-xs text-slate-400">Diperbarui: {result.updatedAt}</p>
-                </div>
-              </div>
-              <p className="text-sm leading-relaxed text-slate-600">{result.message}</p>
-            </div>
+      {/* Pembungkus utama data laporan */}
+      {laporan && (
+        <div className="mt-6 p-4 border border-blue-200 bg-blue-50 rounded-lg">
+          <div className="flex justify-between items-center mb-3">
+            <span className="text-gray-500 text-sm">Kode: {laporan.kode_laporan}</span>
+            <span className="px-3 py-1 bg-yellow-200 text-yellow-800 text-xs font-bold rounded-full">
+              {laporan.status}
+            </span>
           </div>
+          <h3 className="font-bold text-gray-800">Lokasi:</h3>
+          <p className="text-gray-700 mb-2">{laporan.lokasi}</p>
+          <h3 className="font-bold text-gray-800">Deskripsi:</h3>
+          <p className="text-gray-700 text-sm">{laporan.deskripsi}</p>
+          
+          {/* Posisi yang BENAR: di dalam kurung kurawal laporan && */}
+          {laporan.tanggapan && (
+            <div className="mt-4 p-3 bg-white border-l-4 border-green-500 shadow-sm rounded">
+              <h3 className="font-bold text-green-700 text-sm">Tanggapan & Hasil Penindakan:</h3>
+              <p className="text-gray-700 text-sm mt-1">{laporan.tanggapan}</p>
+            </div>
+          )}
 
-          <p className="text-center text-xs text-slate-400">
-            Tip: Kode yang berakhiran &quot;A&quot; menampilkan status &quot;Ditanggapi&quot;, berakhiran &quot;Z&quot; menampilkan &quot;Selesai&quot;.
-          </p>
-        </div>
-      )}
-
-      {!result && !notFound && (
-        <div className="card-surface text-center text-slate-400">
-          <svg className="mx-auto mb-3 h-12 w-12 text-slate-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-          <p className="text-sm">Masukkan kode unik untuk melihat status</p>
+          <p className="text-xs text-gray-400 mt-4">Dibuat pada: {new Date(laporan.created_at).toLocaleString('id-ID')}</p>
         </div>
       )}
     </div>
-  )
+  );
 }
