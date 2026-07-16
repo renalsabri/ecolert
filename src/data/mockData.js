@@ -253,19 +253,54 @@ export const educationArticles = [
 export const quizQuestions = [
   {
     id: 1,
-    question: "Apa tindakan pertama jika mencium bau gas menyengat?",
-    options: [
-      "Menyalakan api untuk memeriksa sumber",
-      "Menjauh ke area terbuka dan laporkan",
-      "Menutup pintu dan jendela saja",
-    ],
+    question:
+      "Manakah gas yang berbau seperti telur busuk dan umum ditemukan di area instalasi panas bumi (Geothermal)?",
+    options: ["Oksigen murni", "Hidrogen Sulfida (H₂S)", "Karbon Dioksida"],
     correctIndex: 1,
   },
   {
     id: 2,
-    question: "Jarak aman minimal dari sumber polusi udara berbahaya?",
-    options: ["10 meter", "50 meter", "200 meter"],
-    correctIndex: 2,
+    question:
+      "Apa risiko utama dari gas Hidrogen Hijau jika terjadi kebocoran?",
+    options: [
+      "Apinya nyaris tidak terlihat dan tidak berbau",
+      "Gasnya berwarna hitam pekat",
+      "Membuat air sungai menjadi keruh",
+    ],
+    correctIndex: 0,
+  },
+  {
+    id: 3,
+    question:
+      "Jika terjadi kebakaran pada komponen listrik atau baterai lithium, tindakan apa yang SANGAT DILARANG?",
+    options: [
+      "Melaporkan kejadian lewat aplikasi",
+      "Menyiram api menggunakan air biasa",
+      "Menjauh ke titik kumpul evakuasi",
+    ],
+    correctIndex: 1,
+  },
+  {
+    id: 4,
+    question:
+      "Berdasarkan pedoman evakuasi, ke arah mana Anda harus berjalan jika terjadi kebocoran gas?",
+    options: [
+      "Searah dengan tiupan angin",
+      "Berlawanan arah dari tiupan angin",
+      "Lari bersembunyi di dalam ruangan tertutup",
+    ],
+    correctIndex: 1,
+  },
+  {
+    id: 5,
+    question:
+      "Apa yang harus Anda lakukan jika melihat indikator layar panel mesin menunjukkan warna merah (error)?",
+    options: [
+      "Segera menjauhi area dan laporkan kepada ahlinya",
+      "Membongkar mesin untuk mencari tahu kerusakannya",
+      "Membiarkannya saja karena sistem akan pulih sendiri",
+    ],
+    correctIndex: 0,
   },
 ];
 
